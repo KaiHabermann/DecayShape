@@ -190,7 +190,7 @@ print(f"Parameter order: {bw.parameter_order}")
 
 ```python
 # Blatt-Weiskopf form factor
-F = ds.blatt_weiskopf_form_factor(q, q0, r=1.0, L=0)
+F = ds.blatt_weiskopf_form_factor(q, r=1.0, L=0)
 
 # Angular momentum barrier factor
 B = ds.angular_momentum_barrier_factor(q, q0, L=0)

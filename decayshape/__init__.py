@@ -30,7 +30,7 @@ from .schema_utils import (
 )
 from .utils import angular_momentum_barrier_factor, blatt_weiskopf_form_factor
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 # Dictionary of all available lineshapes
 available_lineshapes = {
