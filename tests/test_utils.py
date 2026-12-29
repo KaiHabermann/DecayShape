@@ -5,7 +5,12 @@ Tests for utility functions.
 import numpy as np
 import pytest
 
-from decayshape.utils import angular_momentum_barrier_factor, blatt_weiskopf_form_factor, relativistic_breit_wigner_denominator
+from decayshape.utils import (
+    angular_momentum_barrier_factor,
+    blatt_weiskopf_form_factor,
+    mass_dependent_width,
+    relativistic_breit_wigner_denominator,
+)
 
 
 class TestBlattWeiskopfFormFactor:
@@ -29,8 +34,8 @@ class TestBlattWeiskopfFormFactor:
 
         F = blatt_weiskopf_form_factor(q, r, L=1)
 
-        # P-wave formula: sqrt((1 + x^2) / (1 + x^2))
-        expected = np.sqrt(1 + (q * r) ** 2)
+        # P-wave formula: 1 / sqrt(1 + x^2)
+        expected = 1 / np.sqrt(1 + (q * r) ** 2)
         np.testing.assert_array_almost_equal(F, expected)
 
     def test_d_wave_form_factor(self):
@@ -53,6 +58,27 @@ class TestBlattWeiskopfFormFactor:
             F = blatt_weiskopf_form_factor(q, r, L=L)
             assert np.all(F > 0)
             assert np.all(np.isfinite(F))
+
+    @pytest.mark.parametrize("L", [1, 2, 3, 4])
+    def test_dampens_barrier_factor(self, L):
+        """The form factor falls with q and cancels the q^L growth of the barrier factor at large q."""
+        r = 1.5
+        q = np.linspace(0.01, 5.0, 50)
+        assert np.all(np.diff(blatt_weiskopf_form_factor(q, r, L)) < 0)
+
+        # q^L * F -> 1 / r^L
+        q = 1e4
+        assert np.isclose(angular_momentum_barrier_factor(q, 1.0, L) * blatt_weiskopf_form_factor(q, r, L), r**-L)
+
+    def test_p_wave_width(self):
+        """Mass dependent width of a P-wave: G0 (q/q0)^3 (m0/m) (1 + (q0 r)^2) / (1 + (q r)^2)."""
+        m0, gamma0, r, m_pi = 0.775, 0.15, 3.0, 0.13957
+        s = np.array([0.3, m0**2, 1.0, 4.0, 9.0])
+        q, q0 = np.sqrt(s / 4 - m_pi**2), np.sqrt(m0**2 / 4 - m_pi**2)
+        expected = gamma0 * (q / q0) ** 3 * m0 / np.sqrt(s) * (1 + (q0 * r) ** 2) / (1 + (q * r) ** 2)
+        width = mass_dependent_width(q, s, q0, m0, gamma0, 1, r)
+        np.testing.assert_allclose(width, expected)
+        assert np.isclose(width[1], gamma0)
 
     def test_invalid_l_value(self):
         """Test error for invalid L value."""
